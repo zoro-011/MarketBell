@@ -14,7 +14,7 @@ Shop matching depends on internet access, the public Overpass service, and shops
 
 ## Privacy
 
-Product names are stored locally on the device. While location reminders are enabled, MarketBell sends the current approximate coordinates to the public OpenStreetMap Overpass API to check for mapped shops. No account, ads, analytics, or location history is stored by this prototype. The public Overpass service may process requests according to its own policies.
+Product names are stored locally on the device. While location reminders are enabled, MarketBell sends the current device coordinates to the public Overpass API to check for mapped shops. No account, ads, analytics, or location history is stored by this prototype. The public Overpass service may process requests according to its own policies.
 
 ## Permissions
 
