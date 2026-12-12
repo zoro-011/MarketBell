@@ -222,14 +222,19 @@ public class LocationService extends Service {
     }
 
     private Notification build(String title, String body, boolean alarm, String itemsJson) {
-        Intent fullScreen = new Intent(this, AlertActivity.class)
-                .putExtra("body", body)
-                .putExtra("items_json", itemsJson);
-        PendingIntent fullScreenIntent = PendingIntent.getActivity(this, 1, fullScreen,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Intent stop = new Intent(this, LocationService.class).setAction(STOP);
-        PendingIntent stopIntent = PendingIntent.getService(this, 2, stop,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Intent content;
+        PendingIntent contentIntent;
+        if (alarm) {
+            content = new Intent(this, AlertActivity.class)
+                    .putExtra("body", body)
+                    .putExtra("items_json", itemsJson);
+            contentIntent = PendingIntent.getActivity(this, 1, content,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        } else {
+            content = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            contentIntent = PendingIntent.getActivity(this, 0, content,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        }
         Notification.Builder builder = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle(title)
@@ -238,13 +243,19 @@ public class LocationService extends Service {
                 .setPriority(Notification.PRIORITY_MAX)
                 .setCategory(alarm ? Notification.CATEGORY_ALARM : Notification.CATEGORY_SERVICE)
                 .setOngoing(!alarm)
-                .setContentIntent(fullScreenIntent)
-                .setAutoCancel(false)
-                .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_pause, "Stop ringing", stopIntent).build());
-        if (alarm) builder.setFullScreenIntent(fullScreenIntent, true).setSound(null).setVibrate(new long[]{0, 500, 250, 500});
+                .setContentIntent(contentIntent)
+                .setAutoCancel(false);
+        if (alarm) {
+            Intent stop = new Intent(this, LocationService.class).setAction(STOP);
+            PendingIntent stopIntent = PendingIntent.getService(this, 2, stop,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            builder.addAction(new Notification.Action.Builder(android.R.drawable.ic_media_pause, "Stop ringing", stopIntent).build())
+                    .setFullScreenIntent(contentIntent, true)
+                    .setSound(null)
+                    .setVibrate(new long[]{0, 500, 250, 500});
+        }
         return builder.build();
     }
-
     private void notifyStatus(String title, String body, boolean alarm, String itemsJson) {
         ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(10, build(title, body, alarm, itemsJson));
     }
