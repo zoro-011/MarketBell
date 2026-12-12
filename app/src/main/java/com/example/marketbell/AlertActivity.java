@@ -18,6 +18,8 @@ public class AlertActivity extends Activity {
     private TextView itemName;
     private TextView hint;
     private float downX, downY;
+    private boolean testMode;
+    private boolean stopRingingOnClose;
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
@@ -48,6 +50,8 @@ public class AlertActivity extends Activity {
         getWindow().setStatusBarColor(Color.rgb(12, 38, 31));
         getWindow().setNavigationBarColor(Color.rgb(12, 38, 31));
         if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true);
+        testMode = getIntent().getBooleanExtra("test_mode", false);
+        stopRingingOnClose = getIntent().getBooleanExtra("stop_ringing_on_close", false);
 
         try {
             String json = getIntent().getStringExtra("items_json");
@@ -86,13 +90,13 @@ public class AlertActivity extends Activity {
         brand.setGravity(Gravity.CENTER);
         screen.addView(brand, new LinearLayout.LayoutParams(-1, -2));
 
-        TextView title = text("Shopping reminder", 28, Color.WHITE, true);
+        TextView title = text(testMode ? "Call-style test" : "Shopping reminder", 28, Color.WHITE, true);
         title.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
         titleParams.topMargin = dp(10);
         screen.addView(title, titleParams);
 
-        TextView progress = text((index + 1) + " of " + queue.length() + " items", 14, Color.rgb(191, 212, 200), false);
+        TextView progress = text(testMode ? "PREVIEW · your real list will not change" : ((index + 1) + " of " + queue.length() + " items"), 14, Color.rgb(191, 212, 200), false);
         progress.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(-1, -2);
         progressParams.topMargin = dp(6);
@@ -205,13 +209,15 @@ public class AlertActivity extends Activity {
         float distance = dp(420);
         if (action == 1) {
             itemCard.animate().translationX(distance).alpha(0f).setDuration(230).withEndAction(() -> {
-                markBought(item);
+                if (testMode) Toast.makeText(this, "Preview only — your list was not changed.", Toast.LENGTH_SHORT).show();
+                else markBought(item);
                 index++;
                 render();
             }).start();
         } else if (action == 2) {
             itemCard.animate().translationY(-distance).alpha(0f).setDuration(230).withEndAction(() -> {
-                scheduleFiveMinuteReminder(item);
+                if (testMode) Toast.makeText(this, "Preview only — no snooze was scheduled.", Toast.LENGTH_SHORT).show();
+                else scheduleFiveMinuteReminder(item);
                 index++;
                 render();
             }).start();
@@ -253,11 +259,10 @@ public class AlertActivity extends Activity {
     }
 
     private void dismissAlert() {
-        Intent stop = new Intent(this, LocationService.class).setAction(LocationService.STOP);
-        try {
-            if (Build.VERSION.SDK_INT >= 26) startForegroundService(stop);
-            else startService(stop);
-        } catch (Exception ignored) {}
+        if (stopRingingOnClose) {
+            Intent stop = new Intent(this, LocationService.class).setAction(LocationService.STOP);
+            try { startService(stop); } catch (Exception ignored) {}
+        }
         finish();
     }
 }

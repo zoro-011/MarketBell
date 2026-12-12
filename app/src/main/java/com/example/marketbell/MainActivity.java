@@ -12,6 +12,8 @@ import android.os.*;
 import android.view.*;
 import android.widget.*;
 import org.json.*;
+import java.util.List;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
     private static final int PERMISSION_REQUEST = 10;
@@ -19,8 +21,10 @@ public class MainActivity extends Activity {
     private TextView status;
     private TextView homeStatus;
     private Button homeButton;
+    private TextView manualHomeButton;
     private LinearLayout list;
     private TextView count;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
@@ -116,6 +120,11 @@ public class MainActivity extends Activity {
         homeButton = actionButton("Set this place as Home", false);
         homeCard.addView(homeButton, new LinearLayout.LayoutParams(-1, dp(48)));
         homeButton.setOnClickListener(v -> saveCurrentLocationAsHome());
+        manualHomeButton = label("Enter an address or coordinates instead", 13, Color.rgb(22, 105, 82), true);
+        manualHomeButton.setGravity(Gravity.CENTER);
+        manualHomeButton.setPadding(0, dp(14), 0, dp(4));
+        homeCard.addView(manualHomeButton, new LinearLayout.LayoutParams(-1, -2));
+        manualHomeButton.setOnClickListener(v -> setHomeManually());
         page.addView(homeCard, params(-1, -2, 18));
 
         LinearLayout addCard = column();
@@ -171,6 +180,17 @@ public class MainActivity extends Activity {
         page.addView(monitor, new LinearLayout.LayoutParams(-1, dp(54)));
         monitor.setOnClickListener(v -> startMonitoring());
 
+        Button preview = actionButton("Preview call-style screen", false);
+        page.addView(preview, params(-1, dp(50), 8));
+        preview.setOnClickListener(v -> previewCallScreen());
+
+        Button testAlert = actionButton("Test lock-screen alert (10 sec)", false);
+        page.addView(testAlert, params(-1, dp(50), 6));
+        testAlert.setOnClickListener(v -> scheduleTestAlert());
+        TextView testHint = label("Tap Test, then lock your phone. If it stays unlocked, Android shows a heads-up alert instead.", 12, Color.rgb(94, 111, 102), false);
+        testHint.setGravity(Gravity.CENTER);
+        page.addView(testHint, new LinearLayout.LayoutParams(-1, -2));
+
         setContentView(scroll);
         drawItems();
         drawHome();
@@ -186,7 +206,8 @@ public class MainActivity extends Activity {
         if (homeStatus == null) return;
         android.content.SharedPreferences prefs = getSharedPreferences("marketbell_home", MODE_PRIVATE);
         if (prefs.getBoolean("has_home", false)) {
-            homeStatus.setText("Saved as your permanent Home. Leave within about 150 m to get your list.");
+            String name = prefs.getString("home_label", "Home location");
+            homeStatus.setText("Saved: " + name + ". Leave within about 150 m to get your list.");
             homeButton.setText("Update Home to this place");
         } else {
             homeStatus.setText("Not set yet. Stand at home and save this location once.");
@@ -212,18 +233,166 @@ public class MainActivity extends Activity {
                 status.setText("Could not get a fresh location. Turn on Location and try again outdoors.");
                 return;
             }
-            android.content.SharedPreferences prefs = getSharedPreferences("marketbell_home", MODE_PRIVATE);
-            prefs.edit()
-                    .putBoolean("has_home", true)
-                    .putFloat("home_lat", (float) best.getLatitude())
-                    .putFloat("home_lon", (float) best.getLongitude())
-                    .putBoolean("was_home", true)
-                    .apply();
-            status.setText("Home saved on this phone. You can update it any time.");
-            drawHome();
+            saveHomeCoordinates(best.getLatitude(), best.getLongitude(), "Current location", true);
         } catch (SecurityException e) {
             status.setText("Location permission is needed to save Home.");
         }
+    }
+
+    private void setHomeManually() {
+        LinearLayout form = column();
+        form.setPadding(dp(18), dp(8), dp(18), dp(4));
+        EditText address = new EditText(this);
+        address.setSingleLine(true);
+        address.setHint("Address or place name");
+        address.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_POSTAL_ADDRESS);
+        form.addView(address, new LinearLayout.LayoutParams(-1, dp(52)));
+        TextView divider = label("Or enter coordinates", 13, Color.rgb(94, 111, 102), true);
+        divider.setPadding(0, dp(8), 0, dp(4));
+        form.addView(divider);
+        LinearLayout coordinates = new LinearLayout(this);
+        EditText latitude = new EditText(this);
+        latitude.setSingleLine(true);
+        latitude.setHint("Latitude");
+        latitude.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
+        EditText longitude = new EditText(this);
+        longitude.setSingleLine(true);
+        longitude.setHint("Longitude");
+        longitude.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
+        coordinates.addView(latitude, new LinearLayout.LayoutParams(0, dp(52), 1));
+        LinearLayout.LayoutParams lonParams = new LinearLayout.LayoutParams(0, dp(52), 1);
+        lonParams.leftMargin = dp(8);
+        coordinates.addView(longitude, lonParams);
+        form.addView(coordinates);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Set Home manually")
+                .setMessage("Search an address or enter latitude and longitude.")
+                .setView(form)
+                .setNegativeButton("Cancel", (d, w) -> {})
+                .setPositiveButton("Save Home", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String latText = latitude.getText().toString().trim();
+            String lonText = longitude.getText().toString().trim();
+            if (!latText.isEmpty() || !lonText.isEmpty()) {
+                try {
+                    if (latText.isEmpty() || lonText.isEmpty()) throw new NumberFormatException();
+                    double lat = Double.parseDouble(latText);
+                    double lon = Double.parseDouble(lonText);
+                    if (lat < -90 || lat > 90 || lon < -180 || lon > 180) throw new NumberFormatException();
+                    dialog.dismiss();
+                    saveHomeCoordinates(lat, lon, "Manual coordinates", false);
+                } catch (NumberFormatException e) {
+                    Toast.makeText(this, "Enter a valid latitude and longitude.", Toast.LENGTH_LONG).show();
+                }
+                return;
+            }
+            String query = address.getText().toString().trim();
+            if (query.isEmpty()) {
+                address.setError("Enter an address or coordinates");
+                return;
+            }
+            Button save = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            save.setEnabled(false);
+            status.setText("Searching for that address…");
+            new Thread(() -> {
+                List<android.location.Address> matches = null;
+                try {
+                    Geocoder geocoder = new Geocoder(this, Locale.getDefault());
+                    if (Geocoder.isPresent()) matches = geocoder.getFromLocationName(query, 5);
+                } catch (Exception ignoredError) {}
+                List<android.location.Address> result = matches;
+                mainHandler.post(() -> {
+                    if (result == null || result.isEmpty()) {
+                        save.setEnabled(true);
+                        status.setText("Address not found. Try another address or enter coordinates.");
+                        return;
+                    }
+                    dialog.dismiss();
+                    String[] choices = new String[result.size()];
+                    for (int i = 0; i < result.size(); i++) {
+                        android.location.Address match = result.get(i);
+                        String line = match.getAddressLine(0);
+                        choices[i] = line == null ? (match.getLatitude() + ", " + match.getLongitude()) : line;
+                    }
+                    new AlertDialog.Builder(this)
+                            .setTitle("Choose the Home location")
+                            .setItems(choices, (d, which) -> {
+                                android.location.Address selected = result.get(which);
+                                saveHomeCoordinates(selected.getLatitude(), selected.getLongitude(), choices[which], false);
+                            })
+                            .show();
+                });
+            }).start();
+        }));
+        dialog.show();
+    }
+
+    private void saveHomeCoordinates(double latitude, double longitude, String label, boolean currentlyAtHome) {
+        getSharedPreferences("marketbell_home", MODE_PRIVATE).edit()
+                .putBoolean("has_home", true)
+                .putFloat("home_lat", (float) latitude)
+                .putFloat("home_lon", (float) longitude)
+                .putString("home_label", label)
+                .putBoolean("was_home", currentlyAtHome)
+                .apply();
+        status.setText("Home saved on this phone. You can update it any time.");
+        drawHome();
+    }
+
+    private JSONArray sampleItems() {
+        JSONArray items = new JSONArray();
+        try {
+            items.put(new JSONObject().put("id", -1001).put("name", "Soap"));
+            items.put(new JSONObject().put("id", -1002).put("name", "Milk"));
+            items.put(new JSONObject().put("id", -1003).put("name", "Rice"));
+        } catch (Exception ignored) {}
+        return items;
+    }
+
+    private void previewCallScreen() {
+        Intent preview = new Intent(this, AlertActivity.class)
+                .putExtra("items_json", sampleItems().toString())
+                .putExtra("test_mode", true)
+                .putExtra("stop_ringing_on_close", false);
+        startActivity(preview);
+    }
+
+    private void scheduleTestAlert() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, PERMISSION_REQUEST);
+            Toast.makeText(this, "Allow notifications, then tap Test again.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 34) {
+            NotificationManager notifications = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (notifications != null && !notifications.canUseFullScreenIntent()) {
+                new AlertDialog.Builder(this)
+                        .setTitle("Allow full-screen reminders?")
+                        .setMessage("Enable Allow full-screen notifications, return here, then tap Test again.")
+                        .setNegativeButton("Cancel", (d, w) -> {})
+                        .setPositiveButton("Open settings", (d, w) -> startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, android.net.Uri.parse("package:" + getPackageName()))))
+                        .show();
+                return;
+            }
+        }
+        Intent test = new Intent(this, LocationService.class).setAction(LocationService.TEST_ALERT);
+        test.putExtra("items_json", sampleItems().toString());
+        PendingIntent pending = PendingIntent.getForegroundService(this, 90210, test,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        AlarmManager alarm = (AlarmManager) getSystemService(ALARM_SERVICE);
+        long when = System.currentTimeMillis() + 10_000L;
+        try {
+            alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pending);
+        } catch (SecurityException e) {
+            alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pending);
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Test reminder is scheduled")
+                .setMessage("Lock your phone now. In about 10 seconds MarketBell will show the test alert. If the phone stays unlocked, Android shows a heads-up notification instead.")
+                .setPositiveButton("Got it", (d, w) -> {})
+                .show();
     }
 
     private void addItem() {
@@ -309,7 +478,7 @@ public class MainActivity extends Activity {
         prefs.edit().putBoolean("asked", true).apply();
         new AlertDialog.Builder(this)
             .setTitle("Set up home reminders")
-            .setMessage("Allow location in the background and notifications so MarketBell can alert you when you leave Home. Nearby shop checks also use internet and send device coordinates to OpenStreetMap’s public Overpass service.")
+            .setMessage("Allow background location and notifications for Home alerts. Nearby shop checks send device coordinates to the public Overpass service. If you search an address for Home, your device geocoder processes that search.")
             .setNegativeButton("Not now", (d, w) -> {})
             .setPositiveButton("Continue", (d, w) -> requestFirstPermissions())
             .show();

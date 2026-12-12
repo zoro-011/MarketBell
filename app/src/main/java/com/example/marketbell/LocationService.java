@@ -22,6 +22,7 @@ public class LocationService extends Service {
     static final String CHANNEL = "marketbell_alerts";
     static final String STOP = "STOP_RING";
     static final String REMIND_ITEM = "REMIND_ITEM";
+    static final String TEST_ALERT = "TEST_ALERT";
     private static final long MIN_LOOKUP_GAP_MS = 60_000L;
     private static final long SAME_AREA_GAP_MS = 180_000L;
     private static final long SHOP_ALERT_COOLDOWN_MS = 60 * 60_000L;
@@ -77,6 +78,14 @@ public class LocationService extends Service {
             startForeground(10, build("Five-minute reminder", body, true, oneItem.toString()));
             startSound();
             notifyStatus("Five-minute reminder", body, true, oneItem.toString());
+            return START_STICKY;
+        }
+        if (TEST_ALERT.equals(action)) {
+            String itemsJson = intent.getStringExtra("items_json");
+            String body = "This is a test alert. Your shopping list was not changed.";
+            startForeground(10, build("Test call alert", body, true, itemsJson));
+            startSound();
+            notifyStatus("Test call alert", body, true, itemsJson);
             return START_STICKY;
         }
 
@@ -227,7 +236,9 @@ public class LocationService extends Service {
         if (alarm) {
             content = new Intent(this, AlertActivity.class)
                     .putExtra("body", body)
-                    .putExtra("items_json", itemsJson);
+                    .putExtra("items_json", itemsJson)
+                    .putExtra("test_mode", title.startsWith("Test "))
+                    .putExtra("stop_ringing_on_close", true);
             contentIntent = PendingIntent.getActivity(this, 1, content,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         } else {

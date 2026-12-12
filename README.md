@@ -5,16 +5,18 @@
 ## What it does
 
 - Set a permanent Home location from the phone’s current location while you are at home.
+- Set Home manually by searching an address or entering latitude and longitude.
 - Add and remove products from a local shopping list.
 - Ring and open a call-style full-screen reminder when you leave the saved Home area (about 150 metres).
 - On the reminder, swipe right to mark an item bought, swipe up to remind again in five minutes, or swipe left to skip it for this trip.
 - Keep a background notification while location monitoring is active.
 - Check nearby mapped shops using OpenStreetMap as an additional reminder source.
+- Preview the swipe screen safely or schedule a lock-screen test alert.
 
 Shop matching depends on internet access, the public Overpass service, and shops being present in OpenStreetMap. It can miss unmapped stores, and Android battery controls can delay location updates or reminders. “Ring” means the app plays the phone’s alarm tone; it does not place a phone call. Full-screen alert display depends on Android notification and full-screen-intent settings. Five-minute reminders use an inexact fallback if Android restricts exact alarms.
 ## Privacy
 
-Product names are stored locally on the device. While location reminders are enabled, MarketBell sends the current device coordinates to the public Overpass API to check for mapped shops. No account, ads, analytics, or location history is stored by this prototype. The public Overpass service may process requests according to its own policies.
+Product names and the saved Home coordinates are stored locally on the device. While location reminders are enabled, MarketBell sends the current device coordinates to the public Overpass API to check for mapped shops. Searching for a Home address uses the device geocoding service. No account, ads, analytics, or location history is stored by this prototype. External geocoding and Overpass services may process requests according to their own policies.
 
 ## Permissions
 
