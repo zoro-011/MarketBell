@@ -1,39 +1,31 @@
 # MarketBell
 
-**Status: early prototype.** MarketBell is an Android shopping reminder experiment. Add a product at a place such as home and the app can ring when you leave that saved location.
+**Status: experimental Android prototype.** MarketBell keeps a shopping list and can ring when you are close to a shop listed in OpenStreetMap.
 
-> Nearby-shop detection is not implemented yet. The animated preview in `docs/nearby-shop-concept.svg` illustrates the intended future experience; it is not a screenshot of the current app.
+## What it does
 
-## Current prototype
+- Add and remove products from a local shopping list.
+- When reminders are enabled, check the device location in the background.
+- Query nearby mapped shops (within about 150 metres) using the OpenStreetMap Overpass API.
+- Ring and show the shopping list when a nearby mapped shop is found, with a one-hour alert cooldown.
+- Continue to show a background notification while location monitoring is active.
 
-- Add and remove shopping items.
-- Save the current location with each item.
-- Start a persistent location-monitoring service.
-- Ring with an alarm-style screen when leaving a saved location (about a 150 m radius).
-- Keep items on the list until you remove them.
-- Store data locally on the device. The current app does not request internet access.
-
-This prototype has not yet been compiled or tested on a physical phone. Background location updates can be delayed by Android or manufacturer battery controls.
-
-## Permissions
-
-- Precise location to save a place and monitor it.
-- Background location so monitoring can continue when the app is closed.
-- Notifications for the monitoring status and shopping alert.
-- Full-screen intent access for the alarm-style screen when Android allows it.
-
-The app does not need phone-call or contacts permission. It plays a ringtone; it does not make a phone call.
-
-## Build
-
-Open this folder as an Android project in Android Studio or Code on the Go, sync Gradle, then build the `app` debug variant. The project uses Android Gradle Plugin 8.7.3, JDK 17, and Android SDK 35.
-
-GitHub Actions builds a debug APK on pushes and pull requests and saves it as a workflow artifact. The APK is for evaluation; it is not a signed production release.
+Shop matching depends on internet access, the public Overpass service, and shops being present in OpenStreetMap. It can miss unmapped stores, and Android battery controls can delay location updates. “Ring” means the app plays the phone’s alarm tone; it does not place a phone call. Full-screen alert display depends on Android notification and full-screen-intent settings.
 
 ## Privacy
 
-The prototype stores item names and saved coordinates in local app preferences. It has no account, analytics, ads, or internet permission. This will need a fresh privacy review if nearby-shop discovery later uses an online place database.
+Product names are stored locally on the device. While location reminders are enabled, MarketBell sends the current approximate coordinates to the public OpenStreetMap Overpass API to check for mapped shops. No account, ads, analytics, or location history is stored by this prototype. The public Overpass service may process requests according to its own policies.
+
+## Permissions
+
+The app requests location (including background location), notifications, and full-screen notification access for reminders. Internet access is used for shop lookup. It does not request phone-call or contacts permission.
+
+## Build
+
+Open this folder in Android Studio or Code on the Go, sync Gradle, and build the `app` debug variant. The project uses Android Gradle Plugin 8.7.3, JDK 17, and Android SDK 35.
+
+GitHub Actions builds a debug APK on pushes and pull requests and stores it as the `marketbell-debug-apk` workflow artifact. Debug APKs are for evaluation and are not production-signed release packages.
 
 ## License
 
-No license has been selected yet. Until a license is added, do not assume the source is licensed for reuse or redistribution.
+No license has been selected. Until one is added, do not assume the source is licensed for reuse or redistribution.
