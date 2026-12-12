@@ -2,14 +2,15 @@
 
 ## Short description
 
-MarketBell is an Android shopping-reminder prototype that rings when you leave a saved place with items on your list.
+MarketBell is an experimental Android shopping reminder that rings near shops mapped in OpenStreetMap.
 
 ## Social post
 
-I’m building MarketBell, a small Android app for the things we remember only after we’ve left home. Add an item at a saved place and get an alarm-style reminder as you head out. The current prototype supports leaving a saved location; nearby-shop reminders are still in development.
+I’m building MarketBell, an Android shopping reminder for the things we remember only after leaving home. Add an item, enable location reminders, and MarketBell checks for mapped shops nearby. The prototype uses OpenStreetMap shop data and needs internet access; shop coverage and background delivery can vary by area and Android device.
 
-## Do not claim yet
+## Current limitations
 
-- Automatic detection of any nearby shop
-- A ready-to-install or production-signed APK
-- Tested or dependable delivery on every Android phone
+- Shops must be mapped in OpenStreetMap and the Overpass lookup service must be reachable.
+- The prototype may miss shops or deliver late under battery restrictions.
+- The reminder plays an alarm tone; it does not make a phone call.
+- The debug APK is for evaluation, not production release.
