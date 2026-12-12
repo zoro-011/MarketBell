@@ -17,6 +17,8 @@ public class MainActivity extends Activity {
     private static final int PERMISSION_REQUEST = 10;
     private EditText product;
     private TextView status;
+    private TextView homeStatus;
+    private Button homeButton;
     private LinearLayout list;
     private TextView count;
 
@@ -88,16 +90,33 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams brandParams = new LinearLayout.LayoutParams(0, -2, 1);
         brandParams.leftMargin = dp(12);
         brandRow.addView(brand, brandParams);
-        TextView live = label("SHOP ALERTS", 10, Color.rgb(22, 105, 82), true);
+        TextView live = label("HOME ALERTS", 10, Color.rgb(22, 105, 82), true);
         live.setPadding(dp(10), dp(8), dp(10), dp(8));
         live.setBackground(shape(Color.rgb(225, 241, 232), 20, 0));
         brandRow.addView(live);
-        page.addView(brandRow, params(-1, -2, 28));
+        page.addView(brandRow, params(-1, -2, 24));
 
-        page.addView(label("Shopping list, ready when you are.", 32, Color.rgb(24, 43, 36), true), params(-1, -2, 8));
-        TextView subtitle = label("Add the things you forget. MarketBell will ring when you get close to a mapped shop.", 15, Color.rgb(94, 111, 102), false);
+        page.addView(label("Never leave home without your list.", 29, Color.rgb(24, 43, 36), true), params(-1, -2, 8));
+        TextView subtitle = label("Set your home once. MarketBell rings with your shopping list when you head out.", 15, Color.rgb(94, 111, 102), false);
         subtitle.setLineSpacing(dp(3), 1f);
-        page.addView(subtitle, params(-1, -2, 22));
+        page.addView(subtitle, params(-1, -2, 18));
+
+        LinearLayout homeCard = column();
+        homeCard.setPadding(dp(18), dp(16), dp(18), dp(16));
+        homeCard.setBackground(shape(Color.WHITE, 22, Color.rgb(229, 235, 230)));
+        LinearLayout homeHeading = new LinearLayout(this);
+        homeHeading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView homeIcon = label("⌂", 24, Color.rgb(22, 105, 82), true);
+        homeHeading.addView(homeIcon, new LinearLayout.LayoutParams(dp(34), -2));
+        homeHeading.addView(label("Your home location", 17, Color.rgb(24, 43, 36), true));
+        homeCard.addView(homeHeading, params(-1, -2, 4));
+        homeStatus = label("", 13, Color.rgb(94, 111, 102), false);
+        homeStatus.setLineSpacing(dp(2), 1f);
+        homeCard.addView(homeStatus, params(-1, -2, 10));
+        homeButton = actionButton("Set this place as Home", false);
+        homeCard.addView(homeButton, new LinearLayout.LayoutParams(-1, dp(48)));
+        homeButton.setOnClickListener(v -> saveCurrentLocationAsHome());
+        page.addView(homeCard, params(-1, -2, 18));
 
         LinearLayout addCard = column();
         addCard.setPadding(dp(18), dp(18), dp(18), dp(16));
@@ -123,10 +142,10 @@ public class MainActivity extends Activity {
         statusCard.setBackground(shape(Color.rgb(235, 243, 237), 16, 0));
         TextView statusIcon = label("●", 14, Color.rgb(37, 132, 92), true);
         statusCard.addView(statusIcon, new LinearLayout.LayoutParams(dp(24), -2));
-        status = label("Ready to check nearby shops when reminders are on.", 13, Color.rgb(49, 81, 66), false);
+        status = label("Set Home and add products to turn reminders on.", 13, Color.rgb(49, 81, 66), false);
         status.setLineSpacing(dp(2), 1f);
         statusCard.addView(status, new LinearLayout.LayoutParams(0, -2, 1));
-        page.addView(statusCard, params(-1, -2, 24));
+        page.addView(statusCard, params(-1, -2, 22));
 
         LinearLayout heading = new LinearLayout(this);
         heading.setGravity(Gravity.CENTER_VERTICAL);
@@ -137,24 +156,74 @@ public class MainActivity extends Activity {
         page.addView(heading, params(-1, -2, 12));
 
         list = column();
-        page.addView(list, params(-1, -2, 20));
+        page.addView(list, params(-1, -2, 18));
 
         LinearLayout note = column();
         note.setPadding(dp(16), dp(14), dp(16), dp(14));
         note.setBackground(shape(Color.WHITE, 16, Color.rgb(229, 235, 230)));
-        note.addView(label("A quick note", 14, Color.rgb(24, 43, 36), true), params(-1, -2, 5));
-        TextView noteText = label("Shop matching uses OpenStreetMap data and needs internet. Location reminders work only while location access is allowed. This prototype may miss shops that aren’t mapped.", 12, Color.rgb(94, 111, 102), false);
+        note.addView(label("How the alert works", 14, Color.rgb(24, 43, 36), true), params(-1, -2, 5));
+        TextView noteText = label("Leave Home and MarketBell opens a call-style reminder. Swipe right for Bought, up for Remind in 5 minutes, or left to skip this trip. Shop checks need internet and OpenStreetMap data.", 12, Color.rgb(94, 111, 102), false);
         noteText.setLineSpacing(dp(2), 1f);
         note.addView(noteText);
         page.addView(note, params(-1, -2, 16));
 
-        Button monitor = actionButton("Turn on shop reminders", true);
+        Button monitor = actionButton("Turn on home reminders", true);
         page.addView(monitor, new LinearLayout.LayoutParams(-1, dp(54)));
         monitor.setOnClickListener(v -> startMonitoring());
 
         setContentView(scroll);
         drawItems();
+        drawHome();
         showFirstLaunchSetup();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        drawHome();
+    }
+
+    private void drawHome() {
+        if (homeStatus == null) return;
+        android.content.SharedPreferences prefs = getSharedPreferences("marketbell_home", MODE_PRIVATE);
+        if (prefs.getBoolean("has_home", false)) {
+            homeStatus.setText("Saved as your permanent Home. Leave within about 150 m to get your list.");
+            homeButton.setText("Update Home to this place");
+        } else {
+            homeStatus.setText("Not set yet. Stand at home and save this location once.");
+            homeButton.setText("Set this place as Home");
+        }
+    }
+
+    private void saveCurrentLocationAsHome() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestFirstPermissions();
+            status.setText("Allow location, then tap Set Home again.");
+            return;
+        }
+        try {
+            LocationManager manager = (LocationManager) getSystemService(LOCATION_SERVICE);
+            Location best = null;
+            for (String provider : manager.getProviders(true)) {
+                Location candidate = manager.getLastKnownLocation(provider);
+                if (candidate != null && (best == null || candidate.getTime() > best.getTime())) best = candidate;
+            }
+            if (best == null || System.currentTimeMillis() - best.getTime() > 10 * 60_000L || best.getAccuracy() > 300f) {
+                status.setText("Could not get a fresh location. Turn on Location and try again outdoors.");
+                return;
+            }
+            android.content.SharedPreferences prefs = getSharedPreferences("marketbell_home", MODE_PRIVATE);
+            prefs.edit()
+                    .putBoolean("has_home", true)
+                    .putFloat("home_lat", (float) best.getLatitude())
+                    .putFloat("home_lon", (float) best.getLongitude())
+                    .putBoolean("was_home", true)
+                    .apply();
+            status.setText("Home saved on this phone. You can update it any time.");
+            drawHome();
+        } catch (SecurityException e) {
+            status.setText("Location permission is needed to save Home.");
+        }
     }
 
     private void addItem() {
@@ -172,7 +241,7 @@ public class MainActivity extends Activity {
             items.put(item);
             Store.put(this, items);
             product.setText("");
-            status.setText("Added. It will be included in your next nearby-shop alert.");
+            status.setText("Added. It will be included when you leave Home.");
             drawItems();
         } catch (Exception e) {
             status.setText("Couldn’t save this item. Please try again.");
@@ -239,8 +308,8 @@ public class MainActivity extends Activity {
         if (prefs.getBoolean("asked", false)) return;
         prefs.edit().putBoolean("asked", true).apply();
         new AlertDialog.Builder(this)
-            .setTitle("Set up shop reminders")
-            .setMessage("MarketBell needs location access to find nearby mapped shops and notifications to alert you. A shop search sends your device coordinates to the public Overpass API when reminders are on.")
+            .setTitle("Set up home reminders")
+            .setMessage("Allow location in the background and notifications so MarketBell can alert you when you leave Home. Nearby shop checks also use internet and send device coordinates to OpenStreetMap’s public Overpass service.")
             .setNegativeButton("Not now", (d, w) -> {})
             .setPositiveButton("Continue", (d, w) -> requestFirstPermissions())
             .show();
@@ -259,7 +328,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT < 29 || checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED) return;
         new AlertDialog.Builder(this)
             .setTitle("Allow reminders in the background?")
-            .setMessage("Choose Allow all the time so MarketBell can check for nearby shops while the app is closed. Android may ask you to change this in App info → Permissions → Location.")
+            .setMessage("Choose Allow all the time so MarketBell can check Home and nearby shops while the app is closed. Android may ask you to change this in App info → Permissions → Location.")
             .setNegativeButton("Later", (d, w) -> {})
             .setPositiveButton("Open settings", (d, w) -> {
                 if (Build.VERSION.SDK_INT >= 30) {
@@ -276,7 +345,7 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == PERMISSION_REQUEST) {
             if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) askBackgroundLocation();
-            else if (status != null) status.setText("Location permission is required for shop alerts. You can allow it later in Android Settings.");
+            else if (status != null) status.setText("Location permission is required for home alerts. You can allow it later in Android Settings.");
         }
     }
 
@@ -285,18 +354,25 @@ public class MainActivity extends Activity {
             status.setText("Add at least one product before turning reminders on.");
             return;
         }
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+        android.content.SharedPreferences home = getSharedPreferences("marketbell_home", MODE_PRIVATE);
+        if (!home.getBoolean("has_home", false)) {
+            status.setText("Set your current Home location first.");
+            Toast.makeText(this, "Stand at home and tap Set this place as Home.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             requestFirstPermissions();
             return;
         }
         if (Build.VERSION.SDK_INT >= 29 && checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             askBackgroundLocation();
-            status.setText("Allow background location, then tap this button again.");
+            status.setText("Allow background location, then tap again.");
             return;
         }
         Intent intent = new Intent(this, LocationService.class);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent);
         else startService(intent);
-        status.setText("Shop reminders are on. Keep location and internet available.");
+        status.setText("Home reminders are on. Keep location and notifications available.");
     }
 }

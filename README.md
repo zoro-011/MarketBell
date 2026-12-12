@@ -4,14 +4,14 @@
 
 ## What it does
 
+- Set a permanent Home location from the phone’s current location while you are at home.
 - Add and remove products from a local shopping list.
-- When reminders are enabled, check the device location in the background.
-- Query nearby mapped shops (within about 150 metres) using the OpenStreetMap Overpass API.
-- Ring and show the shopping list when a nearby mapped shop is found, with a one-hour alert cooldown.
-- Continue to show a background notification while location monitoring is active.
+- Ring and open a call-style full-screen reminder when you leave the saved Home area (about 150 metres).
+- On the reminder, swipe right to mark an item bought, swipe up to remind again in five minutes, or swipe left to skip it for this trip.
+- Keep a background notification while location monitoring is active.
+- Check nearby mapped shops using OpenStreetMap as an additional reminder source.
 
-Shop matching depends on internet access, the public Overpass service, and shops being present in OpenStreetMap. It can miss unmapped stores, and Android battery controls can delay location updates. “Ring” means the app plays the phone’s alarm tone; it does not place a phone call. Full-screen alert display depends on Android notification and full-screen-intent settings.
-
+Shop matching depends on internet access, the public Overpass service, and shops being present in OpenStreetMap. It can miss unmapped stores, and Android battery controls can delay location updates or reminders. “Ring” means the app plays the phone’s alarm tone; it does not place a phone call. Full-screen alert display depends on Android notification and full-screen-intent settings. Five-minute reminders use an inexact fallback if Android restricts exact alarms.
 ## Privacy
 
 Product names are stored locally on the device. While location reminders are enabled, MarketBell sends the current device coordinates to the public Overpass API to check for mapped shops. No account, ads, analytics, or location history is stored by this prototype. The public Overpass service may process requests according to its own policies.

@@ -21,9 +21,11 @@ import java.util.concurrent.Executors;
 public class LocationService extends Service {
     static final String CHANNEL = "marketbell_alerts";
     static final String STOP = "STOP_RING";
+    static final String REMIND_ITEM = "REMIND_ITEM";
     private static final long MIN_LOOKUP_GAP_MS = 60_000L;
     private static final long SAME_AREA_GAP_MS = 180_000L;
-    private static final long ALERT_COOLDOWN_MS = 60 * 60_000L;
+    private static final long SHOP_ALERT_COOLDOWN_MS = 60 * 60_000L;
+    private static final float HOME_RADIUS_METERS = 150f;
     private static final String OVERPASS_URL = "https://overpass-api.de/api/interpreter";
 
     private LocationManager manager;
@@ -36,7 +38,7 @@ public class LocationService extends Service {
     private boolean wasNearShop;
 
     private final LocationListener listener = new LocationListener() {
-        @Override public void onLocationChanged(Location location) { checkNearbyShops(location); }
+        @Override public void onLocationChanged(Location location) { onLocation(location); }
     };
 
     @Override public void onCreate() {
@@ -56,13 +58,29 @@ public class LocationService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && STOP.equals(intent.getAction())) {
+        String action = intent == null ? null : intent.getAction();
+        if (STOP.equals(action)) {
             stopSound();
-            notifyStatus("Reminder dismissed", "Your shopping list is still saved.", false);
+            notifyStatus("Reminder dismissed", "Your shopping list is still saved.", false, null);
+            return START_STICKY;
+        }
+        if (REMIND_ITEM.equals(action)) {
+            String itemJson = intent.getStringExtra("reminder_item");
+            String name = "your shopping item";
+            JSONArray oneItem = new JSONArray();
+            try {
+                JSONObject item = new JSONObject(itemJson == null ? "{}" : itemJson);
+                name = item.optString("name", name);
+                oneItem.put(item);
+            } catch (Exception ignored) {}
+            String body = "Remember to buy: " + name;
+            startForeground(10, build("Five-minute reminder", body, true, oneItem.toString()));
+            startSound();
+            notifyStatus("Five-minute reminder", body, true, oneItem.toString());
             return START_STICKY;
         }
 
-        startForeground(10, build("MarketBell is on", "Checking for nearby mapped shops.", false));
+        startForeground(10, build("MarketBell is on", "Watching for your Home departure.", false, null));
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             try {
@@ -74,10 +92,33 @@ public class LocationService extends Service {
             try {
                 Location last = manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
                 if (last == null) last = manager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
-                if (last != null) checkNearbyShops(last);
+                if (last != null) onLocation(last);
             } catch (Exception ignored) {}
         }
         return START_STICKY;
+    }
+
+    private void onLocation(Location location) {
+        boolean insideHome = checkHomeDeparture(location);
+        if (!insideHome) checkNearbyShops(location);
+    }
+
+    private boolean checkHomeDeparture(Location location) {
+        android.content.SharedPreferences home = getSharedPreferences("marketbell_home", MODE_PRIVATE);
+        if (!home.getBoolean("has_home", false)) return false;
+        double homeLat = home.getFloat("home_lat", 0f);
+        double homeLon = home.getFloat("home_lon", 0f);
+        float[] distance = new float[1];
+        Location.distanceBetween(location.getLatitude(), location.getLongitude(), homeLat, homeLon, distance);
+        boolean inside = distance[0] <= HOME_RADIUS_METERS;
+        boolean wasHome = home.getBoolean("was_home", false);
+        if (inside) {
+            if (!wasHome) home.edit().putBoolean("was_home", true).apply();
+        } else if (wasHome) {
+            home.edit().putBoolean("was_home", false).apply();
+            fireReminder("Leaving Home", "You’re heading out. Remember your list.");
+        }
+        return inside;
     }
 
     private void checkNearbyShops(Location location) {
@@ -99,7 +140,7 @@ public class LocationService extends Service {
                 if (found) {
                     if (!wasNearShop) {
                         wasNearShop = true;
-                        maybeAlert();
+                        maybeShopAlert();
                     }
                 } else {
                     wasNearShop = false;
@@ -123,17 +164,13 @@ public class LocationService extends Service {
             connection.setRequestProperty("User-Agent", "MarketBell Android shopping reminder");
             connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
             connection.setDoOutput(true);
-            try (OutputStream output = connection.getOutputStream()) {
-                output.write(body);
-            }
+            try (OutputStream output = connection.getOutputStream()) { output.write(body); }
             if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return false;
-            try (InputStream input = connection.getInputStream();
-                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            try (InputStream input = connection.getInputStream(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[4096];
                 int read;
                 while ((read = input.read(buffer)) != -1 && output.size() < 1_000_000) output.write(buffer, 0, read);
-                JSONObject response = new JSONObject(output.toString("UTF-8"));
-                JSONArray elements = response.optJSONArray("elements");
+                JSONArray elements = new JSONObject(output.toString("UTF-8")).optJSONArray("elements");
                 return elements != null && elements.length() > 0;
             }
         } catch (Exception ignored) {
@@ -143,27 +180,18 @@ public class LocationService extends Service {
         }
     }
 
-    private void maybeAlert() {
-        long now = System.currentTimeMillis();
-        android.content.SharedPreferences prefs = getSharedPreferences("marketbell_alerts", MODE_PRIVATE);
-        long lastAlert = prefs.getLong("last_shop_alert", 0L);
-        if (now - lastAlert < ALERT_COOLDOWN_MS) return;
+    private void maybeShopAlert() {
+        long lastAlert = getSharedPreferences("marketbell_alerts", MODE_PRIVATE).getLong("last_shop_alert", 0L);
+        if (System.currentTimeMillis() - lastAlert < SHOP_ALERT_COOLDOWN_MS) return;
+        getSharedPreferences("marketbell_alerts", MODE_PRIVATE).edit().putLong("last_shop_alert", System.currentTimeMillis()).apply();
+        fireReminder("You’re near a shop", "Remember the things on your list.");
+    }
 
+    private void fireReminder(String title, String body) {
         JSONArray items = Store.get(this);
         if (items.length() == 0) return;
-        StringBuilder names = new StringBuilder();
-        for (int i = 0; i < items.length(); i++) {
-            JSONObject item = items.optJSONObject(i);
-            if (item == null) continue;
-            String name = item.optString("name", "").trim();
-            if (name.isEmpty()) continue;
-            if (names.length() > 0) names.append(", ");
-            names.append(name);
-        }
-        if (names.length() == 0) return;
-        prefs.edit().putLong("last_shop_alert", now).apply();
         startSound();
-        notifyStatus("You’re near a shop", "Remember to buy: " + names, true);
+        notifyStatus(title, body, true, items.toString());
     }
 
     private void startSound() {
@@ -193,8 +221,10 @@ public class LocationService extends Service {
         } catch (Exception ignored) {}
     }
 
-    private Notification build(String title, String body, boolean alarm) {
-        Intent fullScreen = new Intent(this, AlertActivity.class).putExtra("body", body);
+    private Notification build(String title, String body, boolean alarm, String itemsJson) {
+        Intent fullScreen = new Intent(this, AlertActivity.class)
+                .putExtra("body", body)
+                .putExtra("items_json", itemsJson);
         PendingIntent fullScreenIntent = PendingIntent.getActivity(this, 1, fullScreen,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Intent stop = new Intent(this, LocationService.class).setAction(STOP);
@@ -215,8 +245,8 @@ public class LocationService extends Service {
         return builder.build();
     }
 
-    private void notifyStatus(String title, String body, boolean alarm) {
-        ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(10, build(title, body, alarm));
+    private void notifyStatus(String title, String body, boolean alarm, String itemsJson) {
+        ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(10, build(title, body, alarm, itemsJson));
     }
 
     @Override public void onDestroy() {
