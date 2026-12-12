@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1100" viewBox="0 0 900 1100" role="img" aria-label="Animated MarketBell app concept preview">
+<title>MarketBell animated app preview</title>
+<defs>
+ <linearGradient id="back" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#eef5f1"/><stop offset="1" stop-color="#faf8f2"/></linearGradient>
+ <linearGradient id="pine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1a7662"/><stop offset="1" stop-color="#10473c"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-20%" width="160%" height="150%"><feDropShadow dx="0" dy="15" stdDeviation="18" flood-color="#183d32" flood-opacity=".2"/></filter>
+ <pattern id="streets" width="120" height="110" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)"><rect width="120" height="110" fill="#e8efe9"/><path d="M0 25h120M0 82h120M32 0v110M92 0v110" stroke="#fff" stroke-width="13"/><path d="M0 26h120M0 83h120M33 0v110M93 0v110" stroke="#d4e1d7" stroke-width="1.5"/></pattern>
+ <style>
+  text{font-family:Arial,Helvetica,sans-serif}.scene{opacity:0}
+  .home{animation:home 9s infinite}.near{animation:near 9s infinite}.alarm{animation:alarm 9s infinite}
+  @keyframes home{0%,25%{opacity:1}31%,100%{opacity:0}}
+  @keyframes near{0%,29%{opacity:0}35%,57%{opacity:1}63%,100%{opacity:0}}
+  @keyframes alarm{0%,61%{opacity:0}67%,95%{opacity:1}100%{opacity:0}}
+  .pulse{transform-box:fill-box;transform-origin:center;animation:pulse 1s ease-out infinite}
+  @keyframes pulse{0%{opacity:.85;transform:scale(.75)}100%{opacity:0;transform:scale(1.55)}}
+  .ring{animation:ring .34s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+  @keyframes ring{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+ </style>
+</defs>
+<rect width="900" height="1100" fill="url(#back)"/>
+<text x="450" y="52" text-anchor="middle" font-size="16" font-weight="700" letter-spacing="4" fill="#527266">MARKETBELL · ANIMATED PREVIEW</text>
+<g filter="url(#shadow)"><rect x="240" y="77" width="420" height="880" rx="58" fill="#14221e"/><rect x="254" y="92" width="392" height="850" rx="44" fill="#f8f9f5"/></g>
+<rect x="378" y="99" width="144" height="26" rx="13" fill="#14221e"/>
+<text x="280" y="136" font-size="13" font-weight="700" fill="#263a34">9:41</text><text x="619" y="136" text-anchor="end" font-size="13" fill="#263a34">●●●  ▰</text>
+<!-- screen one: shopping list -->
+<g class="scene home">
+ <circle cx="291" cy="184" r="20" fill="#dcece4"/><path d="M281 180h20l-2 15h-16zM285 180c0-8 12-8 12 0" fill="none" stroke="#176b5b" stroke-width="2.4" stroke-linejoin="round"/>
+ <text x="323" y="191" font-size="22" font-weight="700" fill="#143f35">MarketBell</text>
+ <text x="280" y="252" font-size="29" font-weight="700" fill="#172c26">Shopping list</text><text x="280" y="279" font-size="15" fill="#60756c">Your reminders, ready for the next trip.</text>
+ <rect x="279" y="305" width="330" height="139" rx="21" fill="#fff" stroke="#e1e9e3"/>
+ <text x="300" y="338" font-size="12" font-weight="700" letter-spacing="1.5" fill="#71847b">ADD AN ITEM</text>
+ <rect x="299" y="351" width="290" height="45" rx="12" fill="#f7f9f6" stroke="#d9e2dc"/><text x="316" y="380" font-size="16" fill="#34544a">Soap</text>
+ <rect x="299" y="406" width="290" height="24" rx="12" fill="url(#pine)"/><text x="444" y="423" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">＋  Add to reminders</text>
+ <text x="280" y="484" font-size="12" font-weight="700" letter-spacing="1.5" fill="#71847b">REMIND ME NEAR SHOPS</text>
+ <rect x="279" y="504" width="330" height="217" rx="21" fill="#fff" stroke="#e1e9e3"/>
+ <g fill="#203a31"><circle cx="315" cy="551" r="11" fill="#fff" stroke="#aac2b5" stroke-width="2"/><text x="343" y="557" font-size="17" font-weight="600">Soap</text><text x="580" y="556" text-anchor="end" font-size="12" fill="#788e84">Any shop</text><path d="M300 580h286" stroke="#edf0ec"/><circle cx="315" cy="619" r="11" fill="#fff" stroke="#aac2b5" stroke-width="2"/><text x="343" y="625" font-size="17" font-weight="600">Milk</text><text x="580" y="624" text-anchor="end" font-size="12" fill="#788e84">Grocery</text><path d="M300 648h286" stroke="#edf0ec"/><circle cx="315" cy="687" r="11" fill="#fff" stroke="#aac2b5" stroke-width="2"/><text x="343" y="693" font-size="17" font-weight="600">Rice</text><text x="580" y="692" text-anchor="end" font-size="12" fill="#788e84">Grocery</text></g>
+ <rect x="279" y="750" width="330" height="91" rx="20" fill="#e8f3ec"/><circle cx="312" cy="795" r="15" fill="#cbe4d5"/><path d="M305 795h14M312 788v14" stroke="#176b5b" stroke-width="2"/><text x="338" y="789" font-size="14" font-weight="700" fill="#194c3f">Location reminders on</text><text x="338" y="812" font-size="12" fill="#58766b">Nearby-shop alerts are enabled.</text>
+</g>
+<!-- screen two: nearby shop map -->
+<g class="scene near">
+ <text x="280" y="190" font-size="23" font-weight="700" fill="#143f35">Nearby shops</text><text x="280" y="218" font-size="14" fill="#60756c">Checking your list as you walk.</text>
+ <rect x="266" y="239" width="368" height="420" rx="28" fill="url(#streets)"/>
+ <path d="M314 578C366 538 366 448 433 425s69-107 160-121" fill="none" stroke="#69a992" stroke-width="5" stroke-dasharray="10 9"/>
+ <circle class="pulse" cx="314" cy="578" r="21" fill="#1c9074" opacity=".28"/><circle cx="314" cy="578" r="11" fill="#176b5b" stroke="#fff" stroke-width="4"/>
+ <g><path d="M418 414c0-23 34-23 34 0 0 20-17 39-17 39s-17-19-17-39z" fill="#e79b40" stroke="#fff" stroke-width="3"/><circle cx="435" cy="413" r="5" fill="#fff"/><rect x="375" y="361" width="118" height="29" rx="14" fill="#fff"/><text x="434" y="381" text-anchor="middle" font-size="12" font-weight="700" fill="#31594c">Grocery store</text></g>
+ <g><path d="M550 294c0-23 34-23 34 0 0 20-17 39-17 39s-17-19-17-39z" fill="#e79b40" stroke="#fff" stroke-width="3"/><circle cx="567" cy="293" r="5" fill="#fff"/><rect x="513" y="341" width="108" height="29" rx="14" fill="#fff"/><text x="567" y="361" text-anchor="middle" font-size="12" font-weight="700" fill="#31594c">Convenience</text></g>
+ <rect x="280" y="686" width="340" height="154" rx="23" fill="#fff" stroke="#e1e9e3"/>
+ <circle cx="313" cy="722" r="13" fill="#fff1dc"/><path d="M307 725l6-10 6 10z" fill="#c27c25"/><text x="340" y="728" font-size="13" font-weight="700" letter-spacing="1" fill="#a06925">SHOP NEARBY</text>
+ <text x="303" y="766" font-size="18" font-weight="700" fill="#203a31">Soap is on your list</text><text x="303" y="792" font-size="14" fill="#60756c">You’re close to a shop. Want to be reminded?</text>
+ <rect x="303" y="808" width="144" height="26" rx="13" fill="url(#pine)"/><text x="375" y="826" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Remind me now</text>
+</g>
+<!-- screen three: call-like reminder -->
+<g class="scene alarm">
+ <text x="450" y="188" text-anchor="middle" font-size="12" font-weight="700" letter-spacing="2.5" fill="#648176">MARKETBELL ALERT</text>
+ <circle class="pulse" cx="450" cy="340" r="77" fill="#4da087" opacity=".24"/><circle cx="450" cy="340" r="61" fill="#dcece4"/>
+ <g class="ring"><path d="M423 326h54l-5 43h-44zM433 326c0-22 34-22 34 0" fill="none" stroke="#176b5b" stroke-width="5" stroke-linejoin="round"/><path d="M438 343h24" stroke="#176b5b" stroke-width="4"/></g>
+ <text x="450" y="468" text-anchor="middle" font-size="30" font-weight="700" fill="#172c26">You’re near a shop!</text><text x="450" y="501" text-anchor="middle" font-size="15" fill="#60756c">Here’s what you wanted to buy.</text>
+ <rect x="290" y="540" width="320" height="171" rx="23" fill="#fff" stroke="#e1e9e3"/>
+ <g fill="#203a31"><circle cx="327" cy="585" r="12" fill="#e8f3ec"/><path d="m321 585 4 4 8-9" fill="none" stroke="#176b5b" stroke-width="2"/><text x="355" y="592" font-size="18" font-weight="600">Soap</text><path d="M315 617h270" stroke="#edf0ec"/><circle cx="327" cy="650" r="12" fill="#e8f3ec"/><path d="m321 650 4 4 8-9" fill="none" stroke="#176b5b" stroke-width="2"/><text x="355" y="657" font-size="18" font-weight="600">Milk</text><path d="M315 682h270" stroke="#edf0ec"/><text x="355" y="704" font-size="16" font-weight="600">Rice</text></g>
+ <rect x="290" y="755" width="320" height="64" rx="19" fill="url(#pine)"/><text x="450" y="795" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">Stop ringing</text>
+ <text x="450" y="860" text-anchor="middle" font-size="13" fill="#60756c">Dismiss the alert when you’re ready.</text>
+</g>
+<text x="450" y="1020" text-anchor="middle" font-size="15" fill="#61776e">Add items  →  pass a shop  →  get a ringing reminder</text>
+</svg>
