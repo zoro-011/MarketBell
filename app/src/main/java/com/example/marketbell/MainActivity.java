@@ -94,8 +94,7 @@ public class MainActivity extends Activity {
         brandRow.addView(live);
         page.addView(brandRow, params(-1, -2, 28));
 
-        page.addView(label("Buy it when
-you’re nearby.", 32, Color.rgb(24, 43, 36), true), params(-1, -2, 8));
+        page.addView(label("Shopping list, ready when you are.", 32, Color.rgb(24, 43, 36), true), params(-1, -2, 8));
         TextView subtitle = label("Add the things you forget. MarketBell will ring when you get close to a mapped shop.", 15, Color.rgb(94, 111, 102), false);
         subtitle.setLineSpacing(dp(3), 1f);
         page.addView(subtitle, params(-1, -2, 22));
