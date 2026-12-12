@@ -444,12 +444,15 @@ public class MainActivity extends Activity {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(15), dp(11), dp(10), dp(11));
             row.setBackground(shape(Color.WHITE, 16, Color.rgb(229, 235, 230)));
-            TextView icon = label("○", 19, Color.rgb(63, 133, 102), true);
-            icon.setGravity(Gravity.CENTER);
-            row.addView(icon, new LinearLayout.LayoutParams(dp(35), dp(38)));
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(productImageForName(name));
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            icon.setPadding(dp(3), dp(3), dp(3), dp(3));
+            icon.setBackground(shape(Color.rgb(247, 249, 246), 13, 0));
+            row.addView(icon, new LinearLayout.LayoutParams(dp(58), dp(58)));
             TextView text = label(name, 17, Color.rgb(36, 54, 45), true);
             LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(0, -2, 1);
-            nameParams.leftMargin = dp(8);
+            nameParams.leftMargin = dp(12);
             row.addView(text, nameParams);
             TextView remove = label("Remove", 12, Color.rgb(119, 83, 71), true);
             remove.setGravity(Gravity.CENTER);
@@ -459,6 +462,18 @@ public class MainActivity extends Activity {
             remove.setOnClickListener(v -> removeItem(id));
             list.addView(row, params(-1, -2, 9));
         }
+    }
+
+    private int productImageForName(String rawName) {
+        String name = rawName.toLowerCase(Locale.ROOT);
+        if (name.contains("tooth") || name.contains("dental")) return R.drawable.product_toothpaste;
+        if (name.contains("soap") || name.contains("shampoo") || name.contains("handwash") || name.contains("body wash")) return R.drawable.product_soap;
+        if (name.contains("milk") || name.contains("dairy")) return R.drawable.product_milk;
+        if (name.contains("bread") || name.contains("bun") || name.contains("loaf")) return R.drawable.product_bread;
+        if (name.contains("rice") || name.contains("grain")) return R.drawable.product_rice;
+        if (name.contains("detergent") || name.contains("washing powder") || name.contains("laundry")
+                || name.contains("dishwash") || name.contains("cleaner")) return R.drawable.product_detergent;
+        return R.drawable.product_general;
     }
 
     private void removeItem(long id) {

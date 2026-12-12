@@ -7,6 +7,7 @@
 - Set a permanent Home location from the phone’s current location while you are at home.
 - Set Home manually by searching an address or entering latitude and longitude.
 - Add and remove products from a local shopping list.
+- Show an offline product illustration beside each item, with category matching for soap, toothpaste, milk, bread, rice, and detergent plus a generic grocery fallback.
 - Ring and open a call-style full-screen reminder when you leave the saved Home area (about 150 metres).
 - On the reminder, swipe right to mark an item bought, swipe up to remind again in five minutes, or swipe left to skip it for this trip.
 - Keep a background notification while location monitoring is active.
