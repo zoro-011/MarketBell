@@ -20,6 +20,8 @@ import java.util.concurrent.Executors;
 
 public class LocationService extends Service {
     static final String CHANNEL = "marketbell_alerts";
+    private static final int STATUS_NOTIFICATION_ID = 10;
+    private static final int REMINDER_NOTIFICATION_ID = 11;
     static final String STOP = "STOP_RING";
     static final String REMIND_ITEM = "REMIND_ITEM";
     static final String TEST_ALERT = "TEST_ALERT";
@@ -62,6 +64,7 @@ public class LocationService extends Service {
         String action = intent == null ? null : intent.getAction();
         if (STOP.equals(action)) {
             stopSound();
+            ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(REMINDER_NOTIFICATION_ID);
             notifyStatus("Reminder dismissed", "Your shopping list is still saved.", false, null);
             return START_STICKY;
         }
@@ -75,7 +78,7 @@ public class LocationService extends Service {
                 oneItem.put(item);
             } catch (Exception ignored) {}
             String body = "Remember to buy: " + name;
-            startForeground(10, build("Five-minute reminder", body, true, oneItem.toString()));
+            startForeground(STATUS_NOTIFICATION_ID, build("MarketBell is on", "Watching for your Home departure.", false, null));
             startSound();
             notifyStatus("Five-minute reminder", body, true, oneItem.toString());
             return START_STICKY;
@@ -83,13 +86,13 @@ public class LocationService extends Service {
         if (TEST_ALERT.equals(action)) {
             String itemsJson = intent.getStringExtra("items_json");
             String body = "This is a test alert. Your shopping list was not changed.";
-            startForeground(10, build("Test call alert", body, true, itemsJson));
+            startForeground(STATUS_NOTIFICATION_ID, build("MarketBell test is ready", "Test alert scheduled.", false, null));
             startSound();
             notifyStatus("Test call alert", body, true, itemsJson);
             return START_STICKY;
         }
 
-        startForeground(10, build("MarketBell is on", "Watching for your Home departure.", false, null));
+        startForeground(STATUS_NOTIFICATION_ID, build("MarketBell is on", "Watching for your Home departure.", false, null));
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             try {
@@ -268,7 +271,8 @@ public class LocationService extends Service {
         return builder.build();
     }
     private void notifyStatus(String title, String body, boolean alarm, String itemsJson) {
-        ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(10, build(title, body, alarm, itemsJson));
+        int notificationId = alarm ? REMINDER_NOTIFICATION_ID : STATUS_NOTIFICATION_ID;
+        ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(notificationId, build(title, body, alarm, itemsJson));
     }
 
     @Override public void onDestroy() {
