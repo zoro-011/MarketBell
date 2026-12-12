@@ -27,7 +27,7 @@ public class MainActivity extends Activity {
         Button monitor=new Button(this);monitor.setText("Turn location reminders on");root.addView(monitor);monitor.setOnClickListener(v->startMonitoring());
         setContentView(root); drawItems(); showFirstLaunchSetup();
     }
-'    void showFirstLaunchSetup(){
+    void showFirstLaunchSetup(){
         android.content.SharedPreferences p=getSharedPreferences("marketbell_setup",0);
         if(p.getBoolean("asked",false))return;
         p.edit().putBoolean("asked",true).apply();
@@ -47,15 +47,15 @@ public class MainActivity extends Activity {
             if(Build.VERSION.SDK_INT>=30){Intent i=new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+getPackageName()));startActivity(i);}
             else requestPermissions(new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION},3);
         }).show();
-    }'
-'    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
+    }
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
         super.onRequestPermissionsResult(requestCode,permissions,grantResults);
         if(requestCode==10){
             if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED)askBackgroundLocation();
             else status.setText("Location access is needed for location reminders. You can enable it in Android Settings.");
         }
     }
-'    void captureLocation(){
+    void captureLocation(){
         if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},1);status.setText("Allow location, then tap Add again.");return;}
         try {LocationManager lm=(LocationManager)getSystemService(LOCATION_SERVICE);Location best=null;for(String p:lm.getProviders(true)){Location x=lm.getLastKnownLocation(p);if(x!=null&&(best==null||x.getTime()>best.getTime()))best=x;}
             if(best==null){status.setText("No recent location yet. Turn on GPS and try again.");return;} lat=best.getLatitude();lon=best.getLongitude();gotLocation=true;
