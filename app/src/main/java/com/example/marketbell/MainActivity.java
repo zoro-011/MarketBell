@@ -370,6 +370,21 @@ public class MainActivity extends Activity {
             status.setText("Allow background location, then tap again.");
             return;
         }
+        if (Build.VERSION.SDK_INT >= 34) {
+            NotificationManager notifications = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (notifications != null && !notifications.canUseFullScreenIntent()) {
+                new AlertDialog.Builder(this)
+                    .setTitle("Allow full-screen reminders?")
+                    .setMessage("Enable Allow full-screen notifications so the call-style shopping reminder can appear over your lock screen.")
+                    .setNegativeButton("Later", (d, w) -> {})
+                    .setPositiveButton("Open settings", (d, w) -> {
+                        Intent settings = new Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, android.net.Uri.parse("package:" + getPackageName()));
+                        startActivity(settings);
+                    })
+                    .show();
+                return;
+            }
+        }
         Intent intent = new Intent(this, LocationService.class);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent);
         else startService(intent);
