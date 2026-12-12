@@ -240,7 +240,7 @@ public class MainActivity extends Activity {
         prefs.edit().putBoolean("asked", true).apply();
         new AlertDialog.Builder(this)
             .setTitle("Set up shop reminders")
-            .setMessage("MarketBell needs location access to find nearby mapped shops and notifications to alert you. A shop search sends your approximate location to OpenStreetMap when reminders are on.")
+            .setMessage("MarketBell needs location access to find nearby mapped shops and notifications to alert you. A shop search sends your device coordinates to the public Overpass API when reminders are on.")
             .setNegativeButton("Not now", (d, w) -> {})
             .setPositiveButton("Continue", (d, w) -> requestFirstPermissions())
             .show();
