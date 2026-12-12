@@ -80,9 +80,9 @@ public class MainActivity extends Activity {
 
         LinearLayout brandRow = new LinearLayout(this);
         brandRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView mark = label("🛒", 25, Color.rgb(22, 105, 82), true);
-        mark.setGravity(Gravity.CENTER);
-        mark.setBackground(shape(Color.rgb(225, 241, 232), 16, 0));
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(R.mipmap.marketbell_launcher);
+        mark.setScaleType(ImageView.ScaleType.CENTER_CROP);
         brandRow.addView(mark, new LinearLayout.LayoutParams(dp(48), dp(48)));
         TextView brand = label("MarketBell", 24, Color.rgb(20, 63, 52), true);
         LinearLayout.LayoutParams brandParams = new LinearLayout.LayoutParams(0, -2, 1);

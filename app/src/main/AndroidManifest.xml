@@ -8,7 +8,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <application android:theme="@style/AppTheme" android:label="MarketBell" android:usesCleartextTraffic="false">
+    <application android:icon="@mipmap/marketbell_launcher" android:roundIcon="@mipmap/marketbell_launcher" android:theme="@style/AppTheme" android:label="MarketBell" android:usesCleartextTraffic="false">
         <activity android:name=".AlertActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:launchMode="singleTop" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
